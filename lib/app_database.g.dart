@@ -80,7 +80,7 @@ class _$NoteDatabase extends NoteDatabase {
     Callback? callback,
   ]) async {
     final databaseOptions = sqflite.OpenDatabaseOptions(
-      version: 1,
+      version: 2,
       onConfigure: (database) async {
         await database.execute('PRAGMA foreign_keys = ON');
         await callback?.onConfigure?.call(database);
@@ -96,7 +96,7 @@ class _$NoteDatabase extends NoteDatabase {
       },
       onCreate: (database, version) async {
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `notes` (`id` INTEGER, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `date` TEXT NOT NULL, `location` TEXT, PRIMARY KEY (`id`))');
+            'CREATE TABLE IF NOT EXISTS `notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `date` TEXT NOT NULL, `latitude` REAL, `longitude` REAL)');
 
         await callback?.onCreate?.call(database, version);
       },
@@ -123,7 +123,8 @@ class _$NoteDao extends NoteDao {
                   'title': item.title,
                   'content': item.content,
                   'date': item.date,
-                  'location': item.location
+                  'latitude': item.latitude,
+                  'longitude': item.longitude
                 },
             changeListener),
         _noteModelUpdateAdapter = UpdateAdapter(
@@ -135,7 +136,8 @@ class _$NoteDao extends NoteDao {
                   'title': item.title,
                   'content': item.content,
                   'date': item.date,
-                  'location': item.location
+                  'latitude': item.latitude,
+                  'longitude': item.longitude
                 },
             changeListener),
         _noteModelDeletionAdapter = DeletionAdapter(
@@ -147,7 +149,8 @@ class _$NoteDao extends NoteDao {
                   'title': item.title,
                   'content': item.content,
                   'date': item.date,
-                  'location': item.location
+                  'latitude': item.latitude,
+                  'longitude': item.longitude
                 },
             changeListener);
 
@@ -171,7 +174,8 @@ class _$NoteDao extends NoteDao {
             title: row['title'] as String,
             content: row['content'] as String,
             date: row['date'] as String,
-            location: row['location'] as String?),
+            latitude: row['latitude'] as double?,
+            longitude: row['longitude'] as double?),
         queryableName: 'notes',
         isView: false);
   }
@@ -182,8 +186,20 @@ class _$NoteDao extends NoteDao {
   }
 
   @override
-  Future<void> insertNote(NoteModel note) async {
-    await _noteModelInsertionAdapter.insert(note, OnConflictStrategy.abort);
+  Future<void> updateNoteLocation(
+    int id,
+    double lat,
+    double long,
+  ) async {
+    await _queryAdapter.queryNoReturn(
+        'UPDATE notes SET latitude = ?2, longitude = ?3 WHERE id = ?1',
+        arguments: [id, lat, long]);
+  }
+
+  @override
+  Future<int> insertNote(NoteModel note) {
+    return _noteModelInsertionAdapter.insertAndReturnId(
+        note, OnConflictStrategy.abort);
   }
 
   @override

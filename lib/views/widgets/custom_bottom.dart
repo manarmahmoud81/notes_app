@@ -12,7 +12,7 @@ class CustomBottom extends StatelessWidget {
         width: double.infinity,
         height: 55,
         decoration: BoxDecoration(
-          color: Colors.grey.shade400,
+          color: Colors.grey.shade300,
           borderRadius: BorderRadius.circular(8),
         ),
         child: const Center(
